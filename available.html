@@ -19,6 +19,12 @@
   .pfallback{text-align:center;padding:44px 20px;background:var(--paper-2);border-radius:18px;border:1px solid var(--line)}
   .pfallback h3{font-family:var(--serif);font-weight:400;font-size:26px;margin-bottom:10px}
   .pfallback p{color:var(--ink-2);max-width:48ch;margin:0 auto 20px}
+  .ptabs{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:22px}
+  .ptabs button{font-family:var(--sans);font-size:14px;font-weight:600;letter-spacing:.04em;color:var(--ink-2);background:var(--paper-4);border:1.5px solid var(--line-2);border-radius:999px;padding:11px 22px;cursor:pointer;transition:all .25s;display:inline-flex;align-items:center;gap:9px}
+  .ptabs button:hover{border-color:var(--gold)}
+  .ptabs button.on{background:var(--gold);color:var(--paper-4);border-color:var(--gold)}
+  .ptabs button .ct{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 7px;border-radius:999px;background:var(--paper-2);color:var(--ink-2);font-size:12px;font-weight:700}
+  .ptabs button.on .ct{background:rgba(255,255,255,.26);color:var(--paper-4)}
 </style>
 </head>
 <body>
@@ -44,6 +50,10 @@
   </div></section>
 
   <section class="blk tight"><div class="wrap">
+    <div class="ptabs rev" id="ptabs" style="display:none" role="tablist" aria-label="Puppy availability">
+      <button class="on" data-tab="available" role="tab" aria-selected="true">Available <span class="ct" data-ct="available">0</span></button>
+      <button data-tab="reserved" role="tab" aria-selected="false">Reserved <span class="ct" data-ct="reserved">0</span></button>
+    </div>
     <div class="filters rev" id="filters" style="display:none">
       <button class="on" data-f="all">All Puppies</button>
       <button data-f="biewer">Biewer Yorkie</button>
@@ -85,7 +95,8 @@
   <script>
   (function(){
     var API='https://jrfdufemonjhafqyacge.supabase.co/functions/v1/kennel-os-api?key=kos_live_746f9b04ec694842a8c193d582cc1b33&resource=puppies';
-    var plist=document.getElementById('plist'), filters=document.getElementById('filters'), nm=document.getElementById('nomatch');
+    var plist=document.getElementById('plist'), filters=document.getElementById('filters'), nm=document.getElementById('nomatch'), ptabs=document.getElementById('ptabs');
+    var activeTab='available', activeBreed='all';
     function esc(s){return String(s==null?'':s).replace(/[<>&"]/g,function(c){return{'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c];});}
     function money(n){return '$'+Number(n||0).toLocaleString('en-US');}
     function born(dob){ if(!dob)return ''; var d=new Date(dob+'T00:00:00'); if(isNaN(d))return esc(dob);
@@ -105,7 +116,7 @@
       var reserveBtn = reserved
         ? '<span class="btn line" style="pointer-events:none;opacity:.7">Reserved</span>'
         : '<a class="btn gold" href="'+reserveHref+'">'+(p.deposit?('Reserve · '+money(p.deposit)+' Deposit'):('Reserve '+esc(p.name)))+'</a>';
-      return '<div class="pc rev" data-breed="'+bc+'">'+
+      return '<div class="pc rev" data-breed="'+bc+'" data-status="'+(reserved?'reserved':'available')+'">'+
         '<div class="img"><span class="badge">'+(reserved?'Reserved':'Available')+'</span>'+
           (main?'<img src="'+esc(main)+'" data-full="'+esc(main)+'" alt="'+esc(p.name)+(p.breed?(', '+esc(p.breed)):'')+'">':'<div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;color:var(--mut)">Photo coming soon</div>')+
         '</div>'+
@@ -137,13 +148,27 @@
       });
     }
 
+    function applyFilters(){
+      var cards=plist.querySelectorAll('.pc'), shown=0;
+      cards.forEach(function(c){
+        var ok=(c.getAttribute('data-status')===activeTab)&&(activeBreed==='all'||c.getAttribute('data-breed')===activeBreed);
+        c.style.display=ok?'':'none'; if(ok)shown++;
+      });
+      nm.style.display=shown?'none':'block';
+    }
+    function wireTabs(){
+      var btns=ptabs.querySelectorAll('button');
+      btns.forEach(function(b){b.addEventListener('click',function(){
+        btns.forEach(function(x){x.classList.remove('on');x.setAttribute('aria-selected','false');});
+        b.classList.add('on'); b.setAttribute('aria-selected','true');
+        activeTab=b.getAttribute('data-tab'); applyFilters();
+      });});
+    }
     function wireFilters(){
-      var btns=filters.querySelectorAll('button'), cards=plist.querySelectorAll('.pc');
+      var btns=filters.querySelectorAll('button');
       btns.forEach(function(b){b.addEventListener('click',function(){
         btns.forEach(function(x){x.classList.remove('on')}); b.classList.add('on');
-        var f=b.getAttribute('data-f'), shown=0;
-        cards.forEach(function(c){var ok=(f==='all'||c.getAttribute('data-breed')===f);c.style.display=ok?'':'none';if(ok)shown++;});
-        nm.style.display=shown?'none':'block';
+        activeBreed=b.getAttribute('data-f'); applyFilters();
       });});
     }
 
@@ -161,8 +186,13 @@
       list.sort(function(a,b){var ra=String(a.status).toLowerCase()==='reserved'?1:0,rb=String(b.status).toLowerCase()==='reserved'?1:0;return ra-rb;});
       plist.innerHTML=list.map(cardHTML).join('');
       plist.querySelectorAll('.rev').forEach(function(el){el.classList.add('show');}); // cp.js observer already ran; reveal dynamic cards
-      filters.style.display='';
-      wireCards(); wireFilters();
+      var avail=0,resv=0;
+      plist.querySelectorAll('.pc').forEach(function(c){ c.getAttribute('data-status')==='reserved'?resv++:avail++; });
+      ptabs.querySelector('[data-ct="available"]').textContent=avail;
+      ptabs.querySelector('[data-ct="reserved"]').textContent=resv;
+      ptabs.querySelector('[data-tab="reserved"]').style.display=resv?'':'none'; // only show the Reserved tab when there are reserved puppies
+      ptabs.style.display=''; ptabs.classList.add('show'); filters.style.display='';
+      wireCards(); wireTabs(); wireFilters(); applyFilters();
     }
 
     // robust fetch: timeout + graceful fallback, never a broken page
