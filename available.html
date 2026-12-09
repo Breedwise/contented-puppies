@@ -25,6 +25,10 @@
   .ptabs button.on{background:var(--gold);color:var(--paper-4);border-color:var(--gold)}
   .ptabs button .ct{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 7px;border-radius:999px;background:var(--paper-2);color:var(--ink-2);font-size:12px;font-weight:700}
   .ptabs button.on .ct{background:rgba(255,255,255,.26);color:var(--paper-4)}
+  .pc .cred{margin:0 0 18px;padding:12px 0 0;border-top:1px solid var(--line);display:grid;gap:7px}
+  .pc .cred .cr{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .pc .cred .cr small{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);white-space:nowrap}
+  .pc .cred .cr b{font-family:var(--sans);font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right;word-break:break-word}
 </style>
 </head>
 <body>
@@ -116,6 +120,10 @@
       var reserveBtn = reserved
         ? '<span class="btn line" style="pointer-events:none;opacity:.7">Reserved</span>'
         : '<a class="btn gold" href="'+reserveHref+'">'+(p.deposit?('Reserve · '+money(p.deposit)+' Deposit'):('Reserve '+esc(p.name)))+'</a>';
+      var cred='';
+      if(p.microchip)cred+='<div class="cr"><small>Microchip&nbsp;#</small><b>'+esc(p.microchip)+'</b></div>';
+      if(p.breeder_number)cred+='<div class="cr"><small>Breeder License</small><b>'+esc(p.breeder_number)+'</b></div>';
+      cred=cred?'<div class="cred">'+cred+'</div>':'';
       return '<div class="pc rev" data-breed="'+bc+'" data-status="'+(reserved?'reserved':'available')+'">'+
         '<div class="img"><span class="badge">'+(reserved?'Reserved':'Available')+'</span>'+
           (main?'<img src="'+esc(main)+'" data-full="'+esc(main)+'" alt="'+esc(p.name)+(p.breed?(', '+esc(p.breed)):'')+'">':'<div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;color:var(--mut)">Photo coming soon</div>')+
@@ -125,6 +133,7 @@
             (p.price?'<div class="m"><small>Full Price</small><b class="price">'+money(p.price)+'</b></div>':'')+'</div>'+
           (p.description?'<p class="blurb">'+esc(p.description)+'</p>':'')+
           thumbs+
+          cred+
           '<div class="acts">'+reserveBtn+'<a class="ask tlink" href="'+askHref+'">Ask about '+esc(p.name)+' →</a></div>'+
         '</div></div>';
     }

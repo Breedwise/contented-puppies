@@ -61,7 +61,7 @@
       <h1>Meet the puppy who <em>feels like family</em></h1>
       <p class="sub">Healthy, home-raised Yorkshire Terriers, Biewers, and Morkies from our family in McClure, Pennsylvania. Meet your favorite by live video, and bring them home with confidence.</p>
       <div class="cta">
-        <a class="btn solid lg" href="available.html">Meet 10 Available Puppies</a>
+        <a class="btn solid lg" href="available.html" id="heroCta">Meet Our Available Puppies</a>
         <a class="tlink" href="contact.html?interest=Live%20video%20visit">Request a Live Video Visit</a>
       </div>
       <div class="mini">
@@ -90,7 +90,7 @@
       <h2>Your new favorite face may be waiting</h2>
       <p>Compare current photos, personality notes, full price, and the exact deposit for each puppy.</p>
     </div>
-    <div class="plist">
+    <div class="plist" id="homeList">
       <div class="pc rev" data-breed="yorkie">
         <div class="img"><span class="badge">Available</span><img src="img/pup-scooby.jpg" alt="Scooby, Yorkshire Terrier"></div>
         <div class="bd"><div class="brd">Yorkshire Terrier · Male</div><h3>Scooby</h3>
@@ -116,7 +116,7 @@
         </div>
       </div>
     </div>
-    <div style="text-align:center;margin-top:42px"><a class="btn line lg" href="available.html">See All 10 Available Puppies</a></div>
+    <div style="text-align:center;margin-top:42px"><a class="btn line lg" href="available.html" id="seeAllCta">See All Available Puppies</a></div>
   </div></section>
 
   <!-- BUYING FROM A DISTANCE -->
@@ -205,5 +205,42 @@
 
   <div id="lb"><span class="x">&times;</span><img src="" alt="Enlarged photo"></div>
   <script src="cp.js"></script>
+  <script>
+  /* Homepage available-puppy preview + counts, live from the Kennel OS (truly available only). */
+  (function(){
+    var API='https://jrfdufemonjhafqyacge.supabase.co/functions/v1/kennel-os-api?key=kos_live_746f9b04ec694842a8c193d582cc1b33&resource=puppies';
+    var list=document.getElementById('homeList'), hero=document.getElementById('heroCta'), seeAll=document.getElementById('seeAllCta');
+    function esc(s){return String(s==null?'':s).replace(/[<>&"]/g,function(c){return{'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c];});}
+    function money(n){return '$'+Number(n||0).toLocaleString('en-US');}
+    function born(dob){ if(!dob)return ''; var d=new Date(dob+'T00:00:00'); if(isNaN(d))return esc(dob); return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); }
+    function breedClass(b){ b=String(b||'').toLowerCase(); return /biewer/.test(b)?'biewer':(/york/.test(b)?'yorkie':'other'); }
+    function photoOf(p){ return (p.photos&&p.photos[0])||p.photo_url||''; }
+    function plural(n){return n===1?'Puppy':'Puppies';}
+    function card(p,i){
+      var img=photoOf(p), brd=[p.breed,p.sex].filter(Boolean).join(' · ')||(p.sex||''), d=i===1?' d1':i===2?' d2':'';
+      return '<div class="pc rev'+d+'" data-breed="'+breedClass(p.breed)+'">'+
+        '<div class="img"><span class="badge">Available</span>'+(img?'<img src="'+esc(img)+'" alt="'+esc(p.name)+(p.breed?(', '+esc(p.breed)):'')+'">':'')+'</div>'+
+        '<div class="bd"><div class="brd">'+esc(brd)+'</div><h3>'+esc(p.name)+'</h3>'+
+          '<div class="meta">'+(p.dob?'<div class="m"><small>Born</small><b>'+esc(born(p.dob))+'</b></div>':'')+(p.price?'<div class="m"><small>Full Price</small><b class="price">'+money(p.price)+'</b></div>':'')+'</div>'+
+          (p.description?'<p class="blurb">'+esc(p.description)+'</p>':'')+
+          '<div class="acts"><a class="btn gold" href="available.html">View &amp; Reserve</a></div>'+
+        '</div></div>';
+    }
+    fetch(API).then(function(r){return r.json();}).then(function(d){
+      var pups=((d&&d.puppies)||[]).filter(function(p){return String(p.status).toLowerCase()==='available';});
+      var n=pups.length;
+      if(hero) hero.textContent = n ? ('Meet '+n+' Available '+plural(n)) : 'Join the Waitlist';
+      if(seeAll){ if(n){ seeAll.textContent='See All '+n+' Available '+plural(n); } else { seeAll.textContent='Join the Waitlist'; seeAll.setAttribute('href','contact.html?interest=Waitlist'); } }
+      if(list){
+        if(n){
+          list.innerHTML=pups.slice(0,3).map(card).join('');
+          try{var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('show');io.unobserve(e.target);}});},{threshold:.12});list.querySelectorAll('.rev').forEach(function(el){io.observe(el);});}catch(e){list.querySelectorAll('.rev').forEach(function(el){el.classList.add('show');});}
+        } else {
+          list.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:40px 20px"><h3 style="font-family:var(--serif);font-weight:400;font-size:26px;margin:0 0 10px">Our next litters are on the way</h3><p style="color:var(--ink-2);max-width:48ch;margin:0 auto 20px">We don’t have a puppy available this very moment. Join the waitlist and you’ll be first to meet our new Yorkie, Biewer &amp; Morkie babies.</p><a class="btn gold" href="contact.html?interest=Waitlist">Join the Waitlist</a></div>';
+        }
+      }
+    }).catch(function(){ /* keep the static markup as a safe fallback if the OS is unreachable */ });
+  })();
+  </script>
 </body>
 </html>
